@@ -111,7 +111,7 @@
       var valTot = sum(monthlyVal);
       return {
         id: 'p' + (idx + 1), name: p.name,
-        val: r2(valTot), kg: Math.round(kgTot),
+        val: r2(valTot), kg: r2(kgTot),
         avgPrice: kgTot > 0 ? r2(valTotBaht / kgTot) : 0,
         share: totalProdKg > 0 ? r2(kgTot / totalProdKg * 100) : null,
         monthly: monthlyVal, priceMonthly: priceMonthly
@@ -149,7 +149,7 @@
       var last = NACT >= 1 ? c.monthlyKg[NACT - 1] : 0;
       var prev = NACT >= 2 ? c.monthlyKg[NACT - 2] : 0;
       var mom = prev > 0 ? r2((last / prev - 1) * 100) : (last > 0 ? 0 : 0);
-      return { name: c.name, kg: Math.round(kgTot), share: totalCustKg > 0 ? r2(kgTot / totalCustKg * 100) : null, monthly: c.monthlyKg.slice(0, NACT), mom: mom };
+      return { name: c.name, kg: r2(kgTot), share: totalCustKg > 0 ? r2(kgTot / totalCustKg * 100) : null, monthly: c.monthlyKg.slice(0, NACT), mom: mom };
     }).filter(function (c) { return c.kg > 0; })
       .sort(function (a, b) { return b.kg - a.kg; });
     var nCustomers = allCustomers.length;
@@ -200,8 +200,8 @@
       if (f < NACT) { projVal.push(r2(num(val69[f]))); }  // บาท
       else { var ahead = f - NACT + 1; projVal.push(r2(Math.max(0, _fBase + _fSlope * ahead))); }
     }
-    var yearEndVal = Math.round(sum(projVal));  // บาท
-    var yearEndVolKg = r2((totalVolKKg + avgMonthKg * (12 - NACT)) / 1000);
+    var yearEndVal = r2(sum(projVal));  // บาท
+    var yearEndVolKg = Math.round((totalVolKKg + avgMonthKg * (12 - NACT)) / 1000 * 1e8) / 1e8;  // ล้าน Kg — keep Kg to 2 dp (r2 here would round to 10,000 Kg)
 
     // ---- multi-year series (history years 2565–2568 are optional & editable) ----
     var hist = raw.history || {};
@@ -268,7 +268,7 @@
         var last = nActH>=1 ? c.monthlyKg[nActH-1] : 0;
         var prev = nActH>=2 ? c.monthlyKg[nActH-2] : 0;
         var momC = prev>0 ? r2((last/prev-1)*100) : 0;
-        return { name:c.name, kg:Math.round(kg), share:totKgH>0?r2(kg/totKgH*100):null, monthly:c.monthlyKg.slice(0,nActH), mom:momC };
+        return { name:c.name, kg:r2(kg), share:totKgH>0?r2(kg/totKgH*100):null, monthly:c.monthlyKg.slice(0,nActH), mom:momC };
       }).filter(function(c){ return c.kg>0; }).sort(function(a,b){ return b.kg-a.kg; });
 
       // --- build products for this hist year ---
@@ -296,7 +296,7 @@
           priceMonthly.push(kgM>0 ? r2(vBaht/kgM) : 0);
         }
         var kgTotH = sum(monthlyKg.slice(0,nActH));
-        return { id:'p'+(idx+1), name:name, val:r2(sum(monthlyVal)), kg:Math.round(kgTotH), avgPrice:kgTotH>0?r2(valTotBahtH/kgTotH):0, monthly:monthlyVal, priceMonthly:priceMonthly };
+        return { id:'p'+(idx+1), name:name, val:r2(sum(monthlyVal)), kg:r2(kgTotH), avgPrice:kgTotH>0?r2(valTotBahtH/kgTotH):0, monthly:monthlyVal, priceMonthly:priceMonthly };
       }).filter(function(p){ return p.kg>0; }).sort(function(a,b){ return b.val-a.val; });
       var totPH = prodsH.reduce(function(s,p){ return s+p.val; },0);
       productsByYear[y] = prodsH.map(function(p){ return Object.assign({},p,{ share:totPH?r2(p.val/totPH*100):0 }); });
@@ -317,7 +317,7 @@
       customersByYear: customersByYear,
       productsByYear: productsByYear,
       allCustomers: allCustomers,
-      custTotalKg: Math.round(totalCustKg),
+      custTotalKg: r2(totalCustKg),
       nCustomers: nCustomers,
       nSizes: nProducts,
       KPIS: KPIS,

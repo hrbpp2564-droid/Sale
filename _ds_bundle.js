@@ -2318,9 +2318,9 @@ try { (() => {
     prods = prods.map((p) => {
       const m = reslice(p.monthly);
       const mPr = reslice(p.priceMonthly || []);
-      const kgSlice = m.map((v, i) => mPr[i] ? Math.round(v / mPr[i]) : 0);
+      const kgSlice = m.map((v, i) => mPr[i] ? rnd(v / mPr[i], 2) : 0);
       const kg = kgSlice.reduce((s, k) => s + k, 0);
-      return Object.assign({}, p, { monthly: m, val: rnd(sum(m), 1), kg: kg });
+      return Object.assign({}, p, { monthly: m, val: rnd(sum(m), 2), kg: rnd(kg, 2) });
     });
     const totP = sum(prods.map((p) => p.val));
     prods = prods.map((p) => Object.assign({}, p, { share: totP ? rnd(p.val / totP * 100, 1) : 0 }));
@@ -2335,7 +2335,7 @@ try { (() => {
       });
       let out = Object.keys(byName).map((k) => byName[k]).map((c) => {
         const m = reslice(c.monthly);
-        const kg = Math.round(sum(m));
+        const kg = rnd(sum(m), 2);
         const L = m.length;
         const mom = L >= 2 && m[L - 2] ? rnd((m[L - 1] / m[L - 2] - 1) * 100, 1) : 0;
         return Object.assign({}, c, { monthly: m, kg: kg, mom: mom });
@@ -2402,9 +2402,9 @@ try { (() => {
       const ahead = fi - _fNACT + 1;
       return +Math.max(0, _fBase + _fSlope * ahead).toFixed(2);
     });
-    const _fYearEndVal = Math.round(_fProjVal.reduce((s,v)=>s+v,0));
+    const _fYearEndVal = rnd(_fProjVal.reduce((s,v)=>s+v,0), 2);
     const _fTotalKg = _kCur69.reduce((s,v)=>s+(+v||0),0);
-    const _fYearEndKg = rnd((_fTotalKg + (_fNACT ? _fTotalKg/_fNACT : 0) * (12 - _fNACT)) / 1000, 2);
+    const _fYearEndKg = rnd((_fTotalKg + (_fNACT ? _fTotalKg/_fNACT : 0) * (12 - _fNACT)) / 1000, 8);
     const _forecast = { yearEndVal: _fYearEndVal, yearEndVolKg: _fYearEndKg, projVal: _fProjVal, actualMonths: _fNACT, confidence: Math.min(95, Math.round(50 + _fNACT * 8)) };
     return Object.assign({}, D, {
       NACT: idxs.length,
@@ -2619,18 +2619,18 @@ try { (() => {
       yFormat: v => fmt.dec1(v / 1e6),
       series: [{
         name: `มูลค่า ${_curY} (บาท)`,
-        data: val69.map(v => v == null ? null : Math.round(v)),
+        data: val69.map(v => v == null ? null : Math.round(v * 100) / 100),
         color: 'var(--viz-1)',
         type: 'bar'
       }, {
         name: `ปริมาณ ${_curY} (Kg)`,
-        data: vol69.map(v => v == null ? null : Math.round(v * 1000)),
+        data: vol69.map(v => v == null ? null : Math.round(v * 100000) / 100),
         color: 'var(--viz-2)',
         type: 'line',
         axis: 'right'
       }, {
         name: `มูลค่า ${_cmpY} (บาท)`,
-        data: val68.map(v => v == null ? null : Math.round(v)),
+        data: val68.map(v => v == null ? null : Math.round(v * 100) / 100),
         color: 'var(--slate-400)',
         type: 'line'
       }]
@@ -2710,8 +2710,8 @@ try { (() => {
     const [type, setType] = React.useState('combo');
     const labels = gran === 'year' ? D.YEARS.map(String) : D.MONTHS_ACT;
     // tooltip: แสดงค่าจริงเต็มจำนวน (data เก็บเป็นค่าเต็มอยู่แล้ว)
-    const _tipBaht = v => v == null ? '–' : Math.round(v).toLocaleString('en-US') + ' บาท';
-    const _tipKg = v => v == null ? '–' : Math.round(v).toLocaleString('en-US') + ' Kg';
+    const _tipBaht = v => v == null ? '–' : fmt.int(v) + ' บาท';
+    const _tipKg = v => v == null ? '–' : fmt.int(v) + ' Kg';
     let series;
     if (gran === 'year') {
       // แต่ละปีแสดงยอดรวมเต็มที่มี (ปีสมบูรณ์ = 12 เดือน, ปีปัจจุบัน = เดือนจริงที่มี)
@@ -2726,13 +2726,13 @@ try { (() => {
       });
       series = [{
         name: `มูลค่ารวมรายปี (บาท)`,
-        data: v.map(x => x == null ? null : Math.round(x)),
+        data: v.map(x => x == null ? null : Math.round(x * 100) / 100),
         color: 'var(--viz-1)',
         type: 'bar',
         tipFormat: _tipBaht
       }, {
         name: 'ปริมาณรวมรายปี (Kg)',
-        data: kg.map(x => x == null ? null : Math.round(x)),
+        data: kg.map(x => x == null ? null : Math.round(x * 100) / 100),
         color: 'var(--viz-2)',
         type: 'line',
         axis: 'right',
@@ -2741,13 +2741,13 @@ try { (() => {
     } else if (type === 'combo') {
       series = [{
         name: 'มูลค่า (บาท)',
-        data: D.valueByYear[2569].slice(0, NACT).map(v => v == null ? null : Math.round(v)),
+        data: D.valueByYear[2569].slice(0, NACT).map(v => v == null ? null : Math.round(v * 100) / 100),
         color: 'var(--viz-1)',
         type: 'bar',
         tipFormat: _tipBaht
       }, {
         name: 'ปริมาณ (Kg)',
-        data: D.volumeByYear[2569].slice(0, NACT).map(v => v == null ? null : Math.round(v * 1000)),
+        data: D.volumeByYear[2569].slice(0, NACT).map(v => v == null ? null : Math.round(v * 100000) / 100),
         color: 'var(--viz-2)',
         type: 'line',
         axis: 'right',
@@ -2756,7 +2756,7 @@ try { (() => {
     } else {
       series = D.YEARS.map((y, i) => ({
         name: 'มูลค่า ' + y + ' (บาท)',
-        data: D.valueByYear[y].slice(0, NACT).map(v => v == null ? null : Math.round(v)),
+        data: D.valueByYear[y].slice(0, NACT).map(v => v == null ? null : Math.round(v * 100) / 100),
         color: i === D.YEARS.length - 1 ? 'var(--viz-1)' : 'var(--slate-400)',
         type: type === 'area' && i === D.YEARS.length - 1 ? 'area' : 'line',
         tipFormat: _tipBaht
@@ -2874,12 +2874,12 @@ try { (() => {
         key: 'v_cmp',
         header: `มูลค่า ${cmpY} (บาท)`,
         numeric: true,
-        render: r => r.v_cmp != null ? Math.round(r.v_cmp).toLocaleString('en-US') : '—'
+        render: r => r.v_cmp != null ? fmt.int(r.v_cmp) : '—'
       }, {
         key: 'v_cur',
         header: `มูลค่า ${curY} (บาท)`,
         numeric: true,
-        render: r => r.v_cur != null ? Math.round(r.v_cur).toLocaleString('en-US') : '—'
+        render: r => r.v_cur != null ? fmt.int(r.v_cur) : '—'
       }, {
         key: 'kg69',
         header: 'ปริมาณ (Kg)',
@@ -2934,7 +2934,7 @@ try { (() => {
   const NACT = D.NACT;
   const prodGrowth = p => p.monthly[NACT - 2] ? +((p.monthly[NACT - 1] / p.monthly[NACT - 2] - 1) * 100).toFixed(2) : 0;
   // per-product monthly volume (Kg) derived from monthly value (บาท) ÷ monthly price (฿/Kg)
-  const prodKg = p => p.monthly.map((v, i) => p.priceMonthly[i] ? Math.round(v / p.priceMonthly[i]) : 0);
+  const prodKg = p => p.monthly.map((v, i) => p.priceMonthly[i] ? Math.round(v / p.priceMonthly[i] * 100) / 100 : 0);
   const prodKgK = p => prodKg(p).map(k => +(k / 1000).toFixed(2)); // พัน Kg
 
 
@@ -3201,7 +3201,7 @@ try { (() => {
       showDots: true,
       series: [{
         name: 'มูลค่า (บาท)',
-        data: p.monthly.slice(0, _chartLen).map(v => v == null ? null : Math.round(v)),
+        data: p.monthly.slice(0, _chartLen).map(v => v == null ? null : Math.round(v * 100) / 100),
         color: 'var(--viz-1)',
         type: 'bar'
       }, {
@@ -3381,7 +3381,7 @@ try { (() => {
     const sorted = [...D.PRODUCTS].sort((a, b) => b.val - a.val);
     const segs = sorted.map((p, i) => ({
       label: p.name,
-      value: Math.round(p.val),
+      value: p.val,
       color: `var(--viz-${i % 8 + 1})`
     }));
     return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(Card, {
@@ -3440,7 +3440,7 @@ try { (() => {
   // ---------- Price Analysis ----------
   function PriceScreen() {
     const [gran, setGran] = React.useState('month');
-    const data = gran === 'year' ? D.YEARS.map(y => Math.round(D.sum(D.valueByYear[y].slice(0, NACT)) / (D.sum(D.volumeByYear[y].slice(0, NACT)) * 1000))) : D.price69;
+    const data = gran === 'year' ? D.YEARS.map(y => Math.round(D.sum(D.valueByYear[y].slice(0, NACT)) / (D.sum(D.volumeByYear[y].slice(0, NACT)) * 1000) * 100) / 100) : D.price69;
     const labels = gran === 'year' ? D.YEARS.map(String) : D.MONTHS_ACT;
     const prodByPrice = [...D.PRODUCTS].sort((a, b) => b.avgPrice - a.avgPrice);
 
@@ -3744,9 +3744,9 @@ try { (() => {
     }, /*#__PURE__*/React.createElement(DonutChart, {
       size: 180,
       thickness: 26,
-      centerValue: Math.round(D.custTotalKg).toLocaleString('en-US'),
+      centerValue: fmt.int(D.custTotalKg),
       centerLabel: "Kg \u0E23\u0E27\u0E21",
-      valueFormat: v => Math.round(v).toLocaleString('en-US') + " Kg",
+      valueFormat: v => fmt.int(v) + " Kg",
       data: [...sorted.slice(0, 10).map((c, i) => ({
         label: c.name,
         value: c.kg,
@@ -4023,7 +4023,7 @@ try { (() => {
     const dataset = scope === 'top10' ? all.slice(0, 10) : scope === 'top20' ? allReal.slice(0, 20) : allReal;
     const paretoData = dataset.map(c => ({
       label: (c.name || '').length > 14 ? c.name.slice(0, 12) + '…' : c.name,
-      value: Math.round(c.kg / 1000)
+      value: c.kg / 1000
     }));
     const total = D.custTotalKg;
     // customers to reach 80%
@@ -4253,8 +4253,8 @@ try { (() => {
     });
 
     const unit = metric === 'value' ? 'บาท' : 'Kg';
-    const _vfmt = metric === 'value' ? (n => fmt.dec1(n / 1e6)) : (n => Math.round(n * 1000).toLocaleString('en-US'));
-    const _kfmt = metric === 'value' ? (n => Math.round(n).toLocaleString('en-US')) : (n => Math.round(n * 1000).toLocaleString('en-US'));
+    const _vfmt = metric === 'value' ? (n => fmt.dec1(n / 1e6)) : (n => fmt.int(n * 1000));
+    const _kfmt = metric === 'value' ? (n => fmt.int(n)) : (n => fmt.int(n * 1000));
 
     const monthsOf = y => (src[y] || []).filter(v => v != null && +v > 0).length;
     const _selYear = filters && filters.year ? String(filters.year) : null;
@@ -4281,7 +4281,7 @@ try { (() => {
     const yearColor = i => i === years.length - 1 ? 'var(--viz-1)' : `var(--viz-${(years.length - 1 - i) % 6 + 2})`;
     const series = years.map((y, i) => ({
       name: 'ปี ' + y,
-      data: (src[y] || []).slice(0, chartLen).map(v => v == null ? null : (metric === 'value' ? Math.round(v) : v)),
+      data: (src[y] || []).slice(0, chartLen).map(v => v == null ? null : (metric === 'value' ? Math.round(v * 100) / 100 : v)),
       color: yearColor(i),
       type: i === years.length - 1 ? 'area' : 'line'
     }));
@@ -4304,7 +4304,7 @@ try { (() => {
 
     const _monLabel = _isAllM ? 'ทุกเดือน' : (_selIdx.length === 1 ? _labels[0] : `${_selIdx.length} เดือน (${_labels.join(', ')})`);
     // ---------- บทวิเคราะห์อัตโนมัติ (อัปเดตตาม metric + ตัวกรอง) ----------
-    const fv = (n) => metric === 'value' ? fmt.dec1(n / 1e6) + ' ลบ.' : Math.round(n * 1000).toLocaleString('en-US') + ' Kg';
+    const fv = (n) => metric === 'value' ? fmt.dec1(n / 1e6) + ' ลบ.' : fmt.int(n * 1000) + ' Kg';
     const _latM = rows.map((r) => (r['y' + latest] == null ? null : r['y' + latest]));
     const _valid = _latM.map((v, i) => ({ v: v, i: i })).filter((o) => o.v != null && +o.v > 0);
     const insights = [];
@@ -4610,7 +4610,7 @@ try { (() => {
       }
     }, /*#__PURE__*/React.createElement(KpiCard, {
       label: "\u0E04\u0E32\u0E14\u0E01\u0E32\u0E23\u0E13\u0E4C\u0E21\u0E39\u0E25\u0E04\u0E48\u0E32\u0E2A\u0E34\u0E49\u0E19\u0E1B\u0E35",
-      value: Math.round(F.yearEndVal).toLocaleString('en-US'),
+      value: fmt.int(F.yearEndVal),
       unit: "บาท",
       delta: (() => { const _vd = window.VDATA || {}; const _b = ((_vd.valueByYear && (_vd.valueByYear['2568'] || _vd.valueByYear[2568])) || []).reduce((s, x) => s + (+x || 0), 0); return _b ? +((F.yearEndVal / _b - 1) * 100).toFixed(1) : 0; })(),
       deltaSuffix: " vs 2568",
@@ -4621,7 +4621,7 @@ try { (() => {
       })
     }), /*#__PURE__*/React.createElement(KpiCard, {
       label: "\u0E04\u0E32\u0E14\u0E01\u0E32\u0E23\u0E13\u0E4C\u0E1B\u0E23\u0E34\u0E21\u0E32\u0E13\u0E2A\u0E34\u0E49\u0E19\u0E1B\u0E35",
-      value: Math.round(F.yearEndVolKg * 1e6).toLocaleString('en-US'),
+      value: fmt.int(F.yearEndVolKg * 1e6),
       unit: "Kg",
       delta: (() => { const _vd = window.VDATA || {}; const _b = ((_vd.volumeByYear && (_vd.volumeByYear['2568'] || _vd.volumeByYear[2568])) || []).reduce((s, x) => s + (+x || 0), 0); return _b ? +((F.yearEndVolKg * 1000 / _b - 1) * 100).toFixed(1) : 0; })(),
       deltaSuffix: " vs 2568",
@@ -4684,7 +4684,7 @@ try { (() => {
         padding: 'var(--space-2)'
       }
     }, custByKg.slice(0, 10).map((c, i) => {
-      const proj = Math.round(c.kg * (12 / NACT) * (1 + c.mom / 100 * 0.2));
+      const proj = Math.round(c.kg * (12 / NACT) * (1 + c.mom / 100 * 0.2) * 100) / 100;
       return /*#__PURE__*/React.createElement(RankBar, {
         key: c.id,
         rank: i + 1,
@@ -5906,9 +5906,9 @@ try { (() => {
     prods = prods.map((p) => {
       const m = reslice(p.monthly);
       const mPr = reslice(p.priceMonthly || []);
-      const kgSlice = m.map((v, i) => mPr[i] ? Math.round(v / mPr[i]) : 0);
+      const kgSlice = m.map((v, i) => mPr[i] ? rnd(v / mPr[i], 2) : 0);
       const kg = kgSlice.reduce((s, k) => s + k, 0);
-      return Object.assign({}, p, { monthly: m, val: rnd(sum(m), 1), kg: kg });
+      return Object.assign({}, p, { monthly: m, val: rnd(sum(m), 2), kg: rnd(kg, 2) });
     });
     const totP = sum(prods.map((p) => p.val));
     prods = prods.map((p) => Object.assign({}, p, { share: totP ? rnd(p.val / totP * 100, 1) : 0 }));
@@ -5923,7 +5923,7 @@ try { (() => {
       });
       let out = Object.keys(byName).map((k) => byName[k]).map((c) => {
         const m = reslice(c.monthly);
-        const kg = Math.round(sum(m));
+        const kg = rnd(sum(m), 2);
         const L = m.length;
         const mom = L >= 2 && m[L - 2] ? rnd((m[L - 1] / m[L - 2] - 1) * 100, 1) : 0;
         return Object.assign({}, c, { monthly: m, kg: kg, mom: mom });
@@ -5990,9 +5990,9 @@ try { (() => {
       const ahead = fi - _fNACT + 1;
       return +Math.max(0, _fBase + _fSlope * ahead).toFixed(2);
     });
-    const _fYearEndVal = Math.round(_fProjVal.reduce((s,v)=>s+v,0));
+    const _fYearEndVal = rnd(_fProjVal.reduce((s,v)=>s+v,0), 2);
     const _fTotalKg = _kCur69.reduce((s,v)=>s+(+v||0),0);
-    const _fYearEndKg = rnd((_fTotalKg + (_fNACT ? _fTotalKg/_fNACT : 0) * (12 - _fNACT)) / 1000, 2);
+    const _fYearEndKg = rnd((_fTotalKg + (_fNACT ? _fTotalKg/_fNACT : 0) * (12 - _fNACT)) / 1000, 8);
     const _forecast = { yearEndVal: _fYearEndVal, yearEndVolKg: _fYearEndKg, projVal: _fProjVal, actualMonths: _fNACT, confidence: Math.min(95, Math.round(50 + _fNACT * 8)) };
     return Object.assign({}, D, {
       NACT: idxs.length,
@@ -6207,18 +6207,18 @@ try { (() => {
       yFormat: v => fmt.dec1(v / 1e6),
       series: [{
         name: `มูลค่า ${_curY} (บาท)`,
-        data: val69.map(v => v == null ? null : Math.round(v)),
+        data: val69.map(v => v == null ? null : Math.round(v * 100) / 100),
         color: 'var(--viz-1)',
         type: 'bar'
       }, {
         name: `ปริมาณ ${_curY} (Kg)`,
-        data: vol69.map(v => v == null ? null : Math.round(v * 1000)),
+        data: vol69.map(v => v == null ? null : Math.round(v * 100000) / 100),
         color: 'var(--viz-2)',
         type: 'line',
         axis: 'right'
       }, {
         name: `มูลค่า ${_cmpY} (บาท)`,
-        data: val68.map(v => v == null ? null : Math.round(v)),
+        data: val68.map(v => v == null ? null : Math.round(v * 100) / 100),
         color: 'var(--slate-400)',
         type: 'line'
       }]
@@ -6298,8 +6298,8 @@ try { (() => {
     const [type, setType] = React.useState('combo');
     const labels = gran === 'year' ? D.YEARS.map(String) : D.MONTHS_ACT;
     // tooltip: แสดงค่าจริงเต็มจำนวน (data เก็บเป็นค่าเต็มอยู่แล้ว)
-    const _tipBaht = v => v == null ? '–' : Math.round(v).toLocaleString('en-US') + ' บาท';
-    const _tipKg = v => v == null ? '–' : Math.round(v).toLocaleString('en-US') + ' Kg';
+    const _tipBaht = v => v == null ? '–' : fmt.int(v) + ' บาท';
+    const _tipKg = v => v == null ? '–' : fmt.int(v) + ' Kg';
     let series;
     if (gran === 'year') {
       // แต่ละปีแสดงยอดรวมเต็มที่มี (ปีสมบูรณ์ = 12 เดือน, ปีปัจจุบัน = เดือนจริงที่มี)
@@ -6314,13 +6314,13 @@ try { (() => {
       });
       series = [{
         name: `มูลค่ารวมรายปี (บาท)`,
-        data: v.map(x => x == null ? null : Math.round(x)),
+        data: v.map(x => x == null ? null : Math.round(x * 100) / 100),
         color: 'var(--viz-1)',
         type: 'bar',
         tipFormat: _tipBaht
       }, {
         name: 'ปริมาณรวมรายปี (Kg)',
-        data: kg.map(x => x == null ? null : Math.round(x)),
+        data: kg.map(x => x == null ? null : Math.round(x * 100) / 100),
         color: 'var(--viz-2)',
         type: 'line',
         axis: 'right',
@@ -6329,13 +6329,13 @@ try { (() => {
     } else if (type === 'combo') {
       series = [{
         name: 'มูลค่า (บาท)',
-        data: D.valueByYear[2569].slice(0, NACT).map(v => v == null ? null : Math.round(v)),
+        data: D.valueByYear[2569].slice(0, NACT).map(v => v == null ? null : Math.round(v * 100) / 100),
         color: 'var(--viz-1)',
         type: 'bar',
         tipFormat: _tipBaht
       }, {
         name: 'ปริมาณ (Kg)',
-        data: D.volumeByYear[2569].slice(0, NACT).map(v => v == null ? null : Math.round(v * 1000)),
+        data: D.volumeByYear[2569].slice(0, NACT).map(v => v == null ? null : Math.round(v * 100000) / 100),
         color: 'var(--viz-2)',
         type: 'line',
         axis: 'right',
@@ -6344,7 +6344,7 @@ try { (() => {
     } else {
       series = D.YEARS.map((y, i) => ({
         name: 'มูลค่า ' + y + ' (บาท)',
-        data: D.valueByYear[y].slice(0, NACT).map(v => v == null ? null : Math.round(v)),
+        data: D.valueByYear[y].slice(0, NACT).map(v => v == null ? null : Math.round(v * 100) / 100),
         color: i === D.YEARS.length - 1 ? 'var(--viz-1)' : 'var(--slate-400)',
         type: type === 'area' && i === D.YEARS.length - 1 ? 'area' : 'line',
         tipFormat: _tipBaht
@@ -6462,12 +6462,12 @@ try { (() => {
         key: 'v_cmp',
         header: `มูลค่า ${cmpY} (บาท)`,
         numeric: true,
-        render: r => r.v_cmp != null ? Math.round(r.v_cmp).toLocaleString('en-US') : '—'
+        render: r => r.v_cmp != null ? fmt.int(r.v_cmp) : '—'
       }, {
         key: 'v_cur',
         header: `มูลค่า ${curY} (บาท)`,
         numeric: true,
-        render: r => r.v_cur != null ? Math.round(r.v_cur).toLocaleString('en-US') : '—'
+        render: r => r.v_cur != null ? fmt.int(r.v_cur) : '—'
       }, {
         key: 'kg69',
         header: 'ปริมาณ (Kg)',
@@ -6522,7 +6522,7 @@ try { (() => {
   const NACT = D.NACT;
   const prodGrowth = p => p.monthly[NACT - 2] ? +((p.monthly[NACT - 1] / p.monthly[NACT - 2] - 1) * 100).toFixed(2) : 0;
   // per-product monthly volume (Kg) derived from monthly value (บาท) ÷ monthly price (฿/Kg)
-  const prodKg = p => p.monthly.map((v, i) => p.priceMonthly[i] ? Math.round(v / p.priceMonthly[i]) : 0);
+  const prodKg = p => p.monthly.map((v, i) => p.priceMonthly[i] ? Math.round(v / p.priceMonthly[i] * 100) / 100 : 0);
   const prodKgK = p => prodKg(p).map(k => +(k / 1000).toFixed(2)); // พัน Kg
 
 
@@ -6807,7 +6807,7 @@ try { (() => {
       showDots: true,
       series: [{
         name: 'มูลค่า (บาท)',
-        data: p.monthly.slice(0, _chartLen).map(v => v == null ? null : Math.round(v)),
+        data: p.monthly.slice(0, _chartLen).map(v => v == null ? null : Math.round(v * 100) / 100),
         color: 'var(--viz-1)',
         type: 'bar'
       }, {
@@ -6990,7 +6990,7 @@ try { (() => {
     const sorted = [...D.PRODUCTS].sort((a, b) => b.val - a.val);
     const segs = sorted.map((p, i) => ({
       label: p.name,
-      value: Math.round(p.val),
+      value: p.val,
       color: `var(--viz-${i % 8 + 1})`
     }));
     return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(Card, {
@@ -7051,7 +7051,7 @@ try { (() => {
     const D = viewFor(filters);
     const NACT = D.NACT;
     const [gran, setGran] = React.useState('month');
-    const data = gran === 'year' ? D.YEARS.map(y => Math.round(D.sum(D.valueByYear[y].slice(0, NACT)) / (D.sum(D.volumeByYear[y].slice(0, NACT)) * 1000))) : D.price69;
+    const data = gran === 'year' ? D.YEARS.map(y => Math.round(D.sum(D.valueByYear[y].slice(0, NACT)) / (D.sum(D.volumeByYear[y].slice(0, NACT)) * 1000) * 100) / 100) : D.price69;
     const labels = gran === 'year' ? D.YEARS.map(String) : D.MONTHS_ACT;
     const prodByPrice = [...D.PRODUCTS].sort((a, b) => b.avgPrice - a.avgPrice);
 
@@ -7353,9 +7353,9 @@ try { (() => {
     }, /*#__PURE__*/React.createElement(DonutChart, {
       size: 180,
       thickness: 26,
-      centerValue: Math.round(D.custTotalKg).toLocaleString('en-US'),
+      centerValue: fmt.int(D.custTotalKg),
       centerLabel: "Kg \u0E23\u0E27\u0E21",
-      valueFormat: v => Math.round(v).toLocaleString('en-US') + " Kg",
+      valueFormat: v => fmt.int(v) + " Kg",
       data: [...sorted.slice(0, 10).map((c, i) => ({
         label: c.name,
         value: c.kg,
@@ -7634,7 +7634,7 @@ try { (() => {
     const dataset = scope === 'top10' ? all.slice(0, 10) : scope === 'top20' ? allReal.slice(0, 20) : allReal;
     const paretoData = dataset.map(c => ({
       label: (c.name || '').length > 14 ? c.name.slice(0, 12) + '…' : c.name,
-      value: Math.round(c.kg / 1000)
+      value: c.kg / 1000
     }));
     const total = D.custTotalKg;
     // customers to reach 80%
@@ -7862,8 +7862,8 @@ try { (() => {
     });
 
     const unit = metric === 'value' ? 'บาท' : 'Kg';
-    const _vfmt = metric === 'value' ? (n => fmt.dec1(n / 1e6)) : (n => Math.round(n * 1000).toLocaleString('en-US'));
-    const _kfmt = metric === 'value' ? (n => Math.round(n).toLocaleString('en-US')) : (n => Math.round(n * 1000).toLocaleString('en-US'));
+    const _vfmt = metric === 'value' ? (n => fmt.dec1(n / 1e6)) : (n => fmt.int(n * 1000));
+    const _kfmt = metric === 'value' ? (n => fmt.int(n)) : (n => fmt.int(n * 1000));
 
     // --- จำนวนเดือนที่มีข้อมูลจริงในปีนั้น (หลัง filter) ---
     const monthsOf = y => (src[y] || []).filter(v => v != null && +v > 0).length;
@@ -7894,7 +7894,7 @@ try { (() => {
     const yearColor = i => i === years.length - 1 ? 'var(--viz-1)' : `var(--viz-${(years.length - 1 - i) % 6 + 2})`;
     const series = years.map((y, i) => ({
       name: 'ปี ' + y,
-      data: (src[y] || []).slice(0, chartLen).map(v => v == null ? null : (metric === 'value' ? Math.round(v) : v)),
+      data: (src[y] || []).slice(0, chartLen).map(v => v == null ? null : (metric === 'value' ? Math.round(v * 100) / 100 : v)),
       color: yearColor(i),
       type: i === years.length - 1 ? 'area' : 'line'
     }));
@@ -7920,7 +7920,7 @@ try { (() => {
     // --- ป้ายแสดงเดือนที่เลือก ---
     const _monLabel = _isAllM ? 'ทุกเดือน' : (_selIdx.length === 1 ? _labels[0] : `${_selIdx.length} เดือน (${_labels.join(', ')})`);
     // ---------- บทวิเคราะห์อัตโนมัติ (อัปเดตตาม metric + ตัวกรอง) ----------
-    const fv = (n) => metric === 'value' ? fmt.dec1(n / 1e6) + ' ลบ.' : Math.round(n * 1000).toLocaleString('en-US') + ' Kg';
+    const fv = (n) => metric === 'value' ? fmt.dec1(n / 1e6) + ' ลบ.' : fmt.int(n * 1000) + ' Kg';
     const _latM = rows.map((r) => (r['y' + latest] == null ? null : r['y' + latest]));
     const _valid = _latM.map((v, i) => ({ v: v, i: i })).filter((o) => o.v != null && +o.v > 0);
     const insights = [];
@@ -8228,7 +8228,7 @@ try { (() => {
       }
     }, /*#__PURE__*/React.createElement(KpiCard, {
       label: "\u0E04\u0E32\u0E14\u0E01\u0E32\u0E23\u0E13\u0E4C\u0E21\u0E39\u0E25\u0E04\u0E48\u0E32\u0E2A\u0E34\u0E49\u0E19\u0E1B\u0E35",
-      value: Math.round(F.yearEndVal).toLocaleString('en-US'),
+      value: fmt.int(F.yearEndVal),
       unit: "บาท",
       delta: (() => { const _vd = window.VDATA || {}; const _b = ((_vd.valueByYear && (_vd.valueByYear['2568'] || _vd.valueByYear[2568])) || []).reduce((s, x) => s + (+x || 0), 0); return _b ? +((F.yearEndVal / _b - 1) * 100).toFixed(1) : 0; })(),
       deltaSuffix: " vs 2568",
@@ -8239,7 +8239,7 @@ try { (() => {
       })
     }), /*#__PURE__*/React.createElement(KpiCard, {
       label: "\u0E04\u0E32\u0E14\u0E01\u0E32\u0E23\u0E13\u0E4C\u0E1B\u0E23\u0E34\u0E21\u0E32\u0E13\u0E2A\u0E34\u0E49\u0E19\u0E1B\u0E35",
-      value: Math.round(F.yearEndVolKg * 1e6).toLocaleString('en-US'),
+      value: fmt.int(F.yearEndVolKg * 1e6),
       unit: "Kg",
       delta: (() => { const _vd = window.VDATA || {}; const _b = ((_vd.volumeByYear && (_vd.volumeByYear['2568'] || _vd.volumeByYear[2568])) || []).reduce((s, x) => s + (+x || 0), 0); return _b ? +((F.yearEndVolKg * 1000 / _b - 1) * 100).toFixed(1) : 0; })(),
       deltaSuffix: " vs 2568",
@@ -8302,7 +8302,7 @@ try { (() => {
         padding: 'var(--space-2)'
       }
     }, custByKg.slice(0, 10).map((c, i) => {
-      const proj = Math.round(c.kg * (12 / NACT) * (1 + c.mom / 100 * 0.2));
+      const proj = Math.round(c.kg * (12 / NACT) * (1 + c.mom / 100 * 0.2) * 100) / 100;
       return /*#__PURE__*/React.createElement(RankBar, {
         key: c.id,
         rank: i + 1,

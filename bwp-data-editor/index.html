@@ -252,7 +252,7 @@
 <script src="../ui_kits/dashboard/supabase-config.js?v=20260619e"></script>
 <script src="../ui_kits/dashboard/session.js?v=20260814d"></script>
 <script src="../ui_kits/dashboard/db.js?v=20260814d"></script>
-<script src="../ui_kits/dashboard/compute.js?v=20261012a"></script>
+<script src="../ui_kits/dashboard/compute.js?v=20261012b"></script>
 <script>
 const TH = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 
@@ -289,6 +289,7 @@ function setStatus(text, color) { $('statusText').textContent = text; $('dot').s
 function n(x){ const v = parseFloat(x); return isFinite(v) ? v : 0; }
 // ปัดเศษหลักบัญชี (round half up) ทศนิยม 2 ตำแหน่ง
 function r2(x){ return Math.round((parseFloat(x) + Number.EPSILON) * 100) / 100; }
+function f2(x){ return (+x || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function fmt(x) { return (x == null ? 0 : x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
 // ---------- login ----------
@@ -559,7 +560,7 @@ function renderCustTable() {
       <td class="num"><input class="kg" data-ckg="${idx}" data-key="p2" value="${valOr(mp.p2)}" placeholder="0"></td>
       <td class="num"><input class="kg" data-ckg="${idx}" data-key="p3" value="${valOr(mp.p3)}" placeholder="0"></td>
       <td class="num"><input class="kg" data-ckg="${idx}" data-key="p4" value="${valOr(mp.p4)}" placeholder="0"></td>
-      <td class="num"><input class="tot" data-ctot="${idx}" value="${tot > 0 ? tot.toLocaleString('en-US') : ''}" readonly></td>
+      <td class="num"><input class="tot" data-ctot="${idx}" value="${tot > 0 ? f2(tot) : ''}" readonly></td>
       <td class="num"><input class="val" data-cval="${idx}" value="${valOr(mp.value)}" placeholder="0"></td>
     `;
     tb.appendChild(tr);
@@ -577,8 +578,8 @@ function renderCustTable() {
   tr.style.cssText = 'font-weight:700;background:var(--surface-2)';
   tr.innerHTML = `
     <td></td><td></td><td style="font-size:12px;color:var(--text-tertiary)">รวมทั้งหมด</td>
-    ${PRODUCTS_STD.map(std => `<td class="num" style="font-family:var(--font-numeric)">${sums[std.key] > 0 ? sums[std.key].toLocaleString('en-US') : '—'}</td>`).join('')}
-    <td class="num" style="font-family:var(--font-numeric)">${sums.tot > 0 ? sums.tot.toLocaleString('en-US') : '—'}</td>
+    ${PRODUCTS_STD.map(std => `<td class="num" style="font-family:var(--font-numeric)">${sums[std.key] > 0 ? f2(sums[std.key]) : '—'}</td>`).join('')}
+    <td class="num" style="font-family:var(--font-numeric)">${sums.tot > 0 ? f2(sums.tot) : '—'}</td>
     <td class="num" style="font-family:var(--font-numeric)">${sums.val > 0 ? sums.val.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) : '—'}</td>
   `;
   ft.appendChild(tr);
@@ -592,11 +593,11 @@ function renderProdSummary() {
     const kg = custs.reduce((s, c) => s + n((c.monthlyProd[curMonth]||{})[std.key]), 0);
     grandKg += kg;
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td class="lbl">${std.name}</td><td class="val">${kg > 0 ? kg.toLocaleString('en-US') + ' Kg' : '—'}</td>`;
+    tr.innerHTML = `<td class="lbl">${std.name}</td><td class="val">${kg > 0 ? f2(kg) + ' Kg' : '—'}</td>`;
     tbody.appendChild(tr);
   });
   const trTot = document.createElement('tr');
-  trTot.innerHTML = `<td class="lbl">รวม</td><td class="val">${grandKg > 0 ? grandKg.toLocaleString('en-US') + ' Kg' : '—'}</td>`;
+  trTot.innerHTML = `<td class="lbl">รวม</td><td class="val">${grandKg > 0 ? f2(grandKg) + ' Kg' : '—'}</td>`;
   tbody.appendChild(trTot);
 }
 
@@ -751,7 +752,7 @@ function collectMonth() {
     const idx = +inp.dataset.ctot;
     const mp = custs[idx].monthlyProd[curMonth];
     const tot = PRODUCTS_STD.reduce((s, std) => s + n(mp[std.key]), 0);
-    inp.value = tot > 0 ? tot.toLocaleString('en-US') : '';
+    inp.value = tot > 0 ? f2(tot) : '';
   });
 }
 
@@ -881,7 +882,7 @@ function validateBeforeSave() {
         if (k > 0 || v > 0) rows++;
         kg += k; val += v;
       });
-      if (kg > 0 && val === 0) warn.push(`${label} ${TH[m]} — มีปริมาณ ${Math.round(kg).toLocaleString()} Kg แต่ยังไม่กรอกมูลค่า (บาท)`);
+      if (kg > 0 && val === 0) warn.push(`${label} ${TH[m]} — มีปริมาณ ${f2(kg)} Kg แต่ยังไม่กรอกมูลค่า (บาท)`);
       else if (val > 0 && kg === 0) warn.push(`${label} ${TH[m]} — มีมูลค่า แต่ยังไม่กรอกปริมาณ (Kg)`);
       if (rows > 0) {
         arr.forEach(c => {
