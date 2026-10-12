@@ -24,6 +24,7 @@
 
   function num(x) { var n = parseFloat(x); return isFinite(n) ? n : 0; }
   function r2(x) { return Math.round(x * 100) / 100; }
+  function r5(x) { return Math.round(x * 1e5) / 1e5; }
   function sum(a) { return a.reduce(function (s, x) { return s + (x || 0); }, 0); }
 
   // number of months actually entered = the LAST month carrying data (not the first gap).
@@ -47,7 +48,7 @@
 
     // ---- monthly arrays (ลบ. / พัน Kg) ----
     var val69 = mVal.map(function (v) { return v == null || v === '' ? null : r2(num(v)); });
-    var vol69 = mVol.map(function (v) { return v == null || v === '' ? null : r2(num(v)); });
+    var vol69 = mVol.map(function (v) { return v == null || v === '' ? null : r5(num(v)); });  // พัน Kg — keep Kg to 2 dp (r2 here would round to 10 Kg)
 
     var targets = ((raw.targets || [])).slice(0, 12).map(function(v){ return v == null ? null : num(v); });
     while (targets.length < 12) targets.push(null);
@@ -321,7 +322,7 @@
       nSizes: nProducts,
       KPIS: KPIS,
       totals: {
-        value: Math.round(totalValueBaht), volume: Math.round(totalVolKg), avgPrice: avgPrice,
+        value: r2(totalValueBaht), volume: r2(totalVolKg), avgPrice: avgPrice,
         yoyKg: yoyKg, yoyVal: yoyVal, momKg: momPct(vol69), momVal: momPct(val69),
         top3: top3, top5: top5
       },

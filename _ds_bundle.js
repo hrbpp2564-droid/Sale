@@ -2376,8 +2376,8 @@ try { (() => {
             : (_hasTKg && _tgtKg > 0) ? rnd(_sk * 1000 / _tgtKg * 100, 1) : null;
     }
     const patch = {
-      value: { value: Math.round(_sv).toLocaleString('en-US'), delta: momVal, yoy: yoy(_sv, sumValC) },
-      volume: { value: Math.round(_sk * 1000).toLocaleString('en-US'), delta: momVol, yoy: yoy(_sk, sumVolC) },
+      value: { value: rnd(_sv, 2).toLocaleString('en-US', {minimumFractionDigits:2,maximumFractionDigits:2}), delta: momVal, yoy: yoy(_sv, sumValC) },
+      volume: { value: rnd(_sk * 1000, 2).toLocaleString('en-US', {minimumFractionDigits:2,maximumFractionDigits:2}), delta: momVol, yoy: yoy(_sk, sumVolC) },
       price: { value: _pr.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}), yoy: yoy(_pr, priceC) },
       customers: { value: String(allC.length) },
       products: { value: String(prods.filter(p => p.val > 0 || p.kg > 0).length) },
@@ -2419,7 +2419,7 @@ try { (() => {
       allCustomers: allC,
       custTotalKg: custTotalKg,
       nCustomers: allC.length,
-      totals: Object.assign({}, D.totals, { value: Math.round(_sv), volume: Math.round(_sk * 1e3), avgPrice: rnd(_pr, 1), top3: top3, top5: top5, yoyVal: yoy(_sv, sumValC), yoyKg: yoy(_sk, sumVolC), momVal: momVal, momKg: momVol }),
+      totals: Object.assign({}, D.totals, { value: rnd(_sv, 2), volume: rnd(_sk * 1e3, 2), avgPrice: rnd(_pr, 2), top3: top3, top5: top5, yoyVal: yoy(_sv, sumValC), yoyKg: yoy(_sk, sumVolC), momVal: momVal, momKg: momVol }),
     });
   }
   const KPI_DRILL = {
@@ -5964,8 +5964,8 @@ try { (() => {
             : (_hasTKg && _tgtKg > 0) ? rnd(_sk * 1000 / _tgtKg * 100, 1) : null;
     }
     const patch = {
-      value: { value: Math.round(_sv).toLocaleString('en-US'), delta: momVal, yoy: yoy(_sv, sumValC) },
-      volume: { value: Math.round(_sk * 1000).toLocaleString('en-US'), delta: momVol, yoy: yoy(_sk, sumVolC) },
+      value: { value: rnd(_sv, 2).toLocaleString('en-US', {minimumFractionDigits:2,maximumFractionDigits:2}), delta: momVal, yoy: yoy(_sv, sumValC) },
+      volume: { value: rnd(_sk * 1000, 2).toLocaleString('en-US', {minimumFractionDigits:2,maximumFractionDigits:2}), delta: momVol, yoy: yoy(_sk, sumVolC) },
       price: { value: _pr.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}), yoy: yoy(_pr, priceC) },
       customers: { value: String(allC.length) },
       products: { value: String(prods.filter(p => p.val > 0 || p.kg > 0).length) },
@@ -6007,7 +6007,7 @@ try { (() => {
       allCustomers: allC,
       custTotalKg: custTotalKg,
       nCustomers: allC.length,
-      totals: Object.assign({}, D.totals, { value: Math.round(_sv), volume: Math.round(_sk * 1e3), avgPrice: rnd(_pr, 1), top3: top3, top5: top5, yoyVal: yoy(_sv, sumValC), yoyKg: yoy(_sk, sumVolC), momVal: momVal, momKg: momVol }),
+      totals: Object.assign({}, D.totals, { value: rnd(_sv, 2), volume: rnd(_sk * 1e3, 2), avgPrice: rnd(_pr, 2), top3: top3, top5: top5, yoyVal: yoy(_sv, sumValC), yoyKg: yoy(_sk, sumVolC), momVal: momVal, momKg: momVol }),
     });
   }
   const KPI_DRILL = {
