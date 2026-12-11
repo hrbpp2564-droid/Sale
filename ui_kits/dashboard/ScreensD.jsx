@@ -185,7 +185,7 @@
     const vCur = (VD.valueByYear && (VD.valueByYear['2569'] || VD.valueByYear[2569])) || [];
     // จำนวนเดือนจริง = นับเดือนต้นปีที่มียอดจริง (robust กว่าการอ่าน forecast.actualMonths ที่บางครั้งเป็น 0)
     let A = 0;
-    for (let i = 0; i < 12; i++) { if (vCur[i] != null && +vCur[i] > 0) A = i + 1; else break; }
+    for (let i = 0; i < 12; i++) { if (vCur[i] != null && +vCur[i] > 0) A = i + 1; }  // last month with data — a blank month in between (e.g. ต.ค. not yet entered) must not hide later months
     const F = VD.forecast || {};
     let proj = Array.isArray(F.projVal) && F.projVal.length === 12 ? F.projVal.map((v) => +v || 0) : null;
     if (!proj) {

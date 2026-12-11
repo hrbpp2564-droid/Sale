@@ -36,7 +36,7 @@
         vCmp = []; kCmp = [];
       }
     }
-    let n = 0; for (let i = 0; i < 12; i++) { if (vCur[i] != null && +vCur[i] > 0) n = i + 1; else break; }
+    let n = 0; for (let i = 0; i < 12; i++) { if (vCur[i] != null && +vCur[i] > 0) n = i + 1; }  // last month with data — a blank month in between (e.g. ต.ค. not yet entered) must not hide later months
     const _isAllM = f.month == null || f.month === 'all' || f.month === '';
     const _selIdx = _isAllM ? [] : String(f.month).split(',').map(Number).filter((i) => !isNaN(i) && i >= 0 && i < 12).sort((a, b) => a - b);
     const single = _selIdx.length === 1;
