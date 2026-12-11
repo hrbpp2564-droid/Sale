@@ -253,6 +253,7 @@
 <script src="../ui_kits/dashboard/session.js?v=20260814d"></script>
 <script src="../ui_kits/dashboard/db.js?v=20260814d"></script>
 <script src="../ui_kits/dashboard/compute.js?v=20261012b"></script>
+<script src="../ui_kits/dashboard/customer-match.js?v=20261211b"></script>
 <script>
 const TH = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 
@@ -945,6 +946,8 @@ $('saveBtn').addEventListener('click', () => {
     ...HIST_YEARS.flatMap(y => (raw.histCustomers[String(y)] || []).map(c => c.name))
   ]);
   const dbNames = new Set((raw.customersDB || []).map(c => c.name));
+  // ชื่อที่ลงทะเบียนเป็นชื่อย่อแล้ว (เช่น ชื่อเก่าในข้อมูลปีย้อนหลัง) ไม่ต้องเพิ่มเป็นลูกค้าใหม่ซ้ำ
+  (raw.customersDB || []).forEach(c => window.BWP_CUSTMATCH.aliasesOf(c).forEach(a => dbNames.add(a)));
   let newCustCount = 0;
   allSalesNames.forEach(name => {
     if (name && name.trim() && !dbNames.has(name)) {
@@ -1109,6 +1112,41 @@ $('tmplHistBtn').addEventListener('click', () => {
   toast('✓ ดาวน์โหลดเทมเพลตปีเก่าแล้ว (2564–2568)', 'ok');
 });
 
+// ---------- Excel import: จับคู่ชื่อลูกค้าในไฟล์กับชื่อเต็ม ----------
+function custMatcher(extraNames) {
+  return window.BWP_CUSTMATCH.build(raw.customersDB || [], extraNames || []);
+}
+function newMatchReport() { return { linked: {}, ambiguous: {}, fresh: {} }; }
+function noteMatch(rep, fileName, hit, yr) {
+  const key = fileName + '→' + hit.name;
+  const tag = yr ? ' (' + yr + ')' : '';
+  if (hit.how === 'code' || hit.how === 'alias' || hit.how === 'similar') rep.linked[key] = { from: fileName, to: hit.name, how: hit.how, yr: tag };
+  else if (hit.how === 'ambiguous') rep.ambiguous[fileName] = { from: fileName, candidates: hit.candidates, yr: tag };
+  else if (hit.how === 'new') rep.fresh[fileName] = { from: fileName, yr: tag };
+}
+// แสดงผลการจับคู่หลังนำเข้า — ให้ตรวจก่อนกดบันทึก
+function showMatchReport(rep) {
+  const linked = Object.values(rep.linked), amb = Object.values(rep.ambiguous), fresh = Object.values(rep.fresh);
+  const old = document.getElementById('matchReport'); if (old) old.remove();
+  if (!linked.length && !amb.length && !fresh.length) return;
+  const HOW = { code: 'ตามรหัสลูกค้า', alias: 'ชื่อย่อที่ลงทะเบียนไว้', similar: 'ชื่อตรงกันเมื่อตัด บริษัท/จำกัด' };
+  const li = s => `<li style="margin:3px 0">${s}</li>`;
+  const sec = (title, color, items) => items.length ? `<div style="margin-top:14px"><div style="font-weight:600;color:${color}">${title} · ${items.length}</div><ul style="margin:6px 0 0;padding-left:20px;font-size:13px">${items.join('')}</ul></div>` : '';
+  const box = document.createElement('div');
+  box.id = 'matchReport';
+  box.setAttribute('style', 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px');
+  box.innerHTML = `<div class="card" style="width:640px;max-width:100%;max-height:85vh;overflow:auto;margin:0">
+    <h2 style="margin-top:0">ผลการจับคู่ชื่อลูกค้า</h2>
+    <div style="font-size:13px;color:var(--text-tertiary)">ตรวจก่อนกด "บันทึก" · แดชบอร์ดจะแสดงเป็นชื่อเต็มเสมอ</div>
+    ${sec('เชื่อมกับชื่อเต็มแล้ว', 'var(--positive)', linked.map(x => li(`${esc(x.from)} → <b>${esc(x.to)}</b>${x.yr} <span style="color:var(--text-tertiary)">· ${HOW[x.how]}</span>`)))}
+    ${sec('ไม่แน่ใจ — ชื่อนี้คล้ายลูกค้าหลายราย จึงเพิ่มเป็นชื่อใหม่ไว้ก่อน', 'var(--warning)', amb.map(x => li(`${esc(x.from)}${x.yr} <span style="color:var(--text-tertiary)">· คล้าย: ${x.candidates.map(esc).join(' / ')}</span>`)))}
+    ${sec('ลูกค้าใหม่ (ไม่พบในฐานข้อมูล)', 'var(--accent)', fresh.map(x => li(esc(x.from) + x.yr)))}
+    ${(amb.length || fresh.length) ? `<div style="margin-top:14px;font-size:12.5px;color:var(--text-tertiary)">ถ้าเป็นลูกค้าเดิมที่ใช้ชื่อต่างไป ให้ไปที่หน้า "จัดการลูกค้า" แล้วเพิ่มชื่อนี้เป็นชื่อย่อของลูกค้ารายนั้น จากนั้นนำเข้าไฟล์ใหม่อีกครั้ง</div>` : ''}
+    <div style="text-align:right;margin-top:16px"><button class="btn primary" type="button" onclick="document.getElementById('matchReport').remove()">รับทราบ</button></div>
+  </div>`;
+  document.body.appendChild(box);
+}
+
 // ---------- Excel: upload ปีเก่า ----------
 $('uploadHistBtn').addEventListener('click', () => {
   if (typeof XLSX === 'undefined') { toast('ไลบรารี XLSX ยังโหลดไม่เสร็จ ลองใหม่','err'); return; }
@@ -1134,6 +1172,7 @@ function importHistoryWorkbook(wb) {
   if (!raw.history) raw.history = {};
   if (!raw.histCustomers) raw.histCustomers = {};
   let imported = 0;
+  const histReport = newMatchReport();
 
   wb.SheetNames.forEach(sheetName => {
     const yrMatch = sheetName.match(/\b(25\d{2})\b/);
@@ -1147,6 +1186,7 @@ function importHistoryWorkbook(wb) {
     const hdr = rows[0].map(h => String(h||'').trim());
     const monCol = hdr.findIndex(h => h === 'เดือน');
     const custCol = hdr.findIndex(h => h === 'ลูกค้า');
+    const codeCol = hdr.findIndex(h => h === 'รหัสลูกค้า');
     const valCol = hdr.findIndex(h => h.includes('มูลค่า'));
     const prodCols = {};
     hdr.forEach((h, i) => {
@@ -1157,16 +1197,21 @@ function importHistoryWorkbook(wb) {
 
     // If we have a customer column, import per-customer data into histCustomers
     if (custCol >= 0) {
+      // จับคู่กับชื่อเต็มของลูกค้าเดียวกับปีปัจจุบัน เพื่อให้เทียบข้ามปีได้
+      const matcher = custMatcher(raw.customers.map(c => c.name).concat((raw.histCustomers[yr] || []).map(c => c.name)));
       raw.histCustomers[yr] = [];
       let added = 0, skipped = 0;
       rows.slice(1).forEach(row => {
         const mon = String(row[monCol]||'').trim();
-        const custName = String(row[custCol]||'').trim();
+        const fileName = String(row[custCol]||'').trim();
         const mi = TH_IDX[mon];
-        if (!custName || mi === undefined) return;
+        if (!fileName || mi === undefined) return;
         const prodKgTotal = Object.values(prodCols).reduce((s, col) => s + n(row[col]), 0);
         const rowVal = valCol >= 0 ? r2(n(row[valCol])) : 0;
         if (prodKgTotal === 0 && rowVal === 0) { skipped++; return; }
+        const hit = matcher.resolve(fileName, codeCol >= 0 ? row[codeCol] : null);
+        noteMatch(histReport, fileName, hit, yr);
+        const custName = hit.name;
         let cust = raw.histCustomers[yr].find(c => c.name === custName);
         if (!cust) {
           cust = { name: custName, monthlyProd: padProd12([]) };
@@ -1174,8 +1219,8 @@ function importHistoryWorkbook(wb) {
           added++;
         }
         const mp = cust.monthlyProd[mi];
-        Object.entries(prodCols).forEach(([key, col]) => { mp[key] = r2(n(row[col])); });
-        if (valCol >= 0) mp.value = rowVal;
+        Object.entries(prodCols).forEach(([key, col]) => { mp[key] = r2(n(mp[key]) + n(row[col])); });
+        if (valCol >= 0) mp.value = r2(n(mp.value) + rowVal);
       });
     } else {
       // Fallback: no customer column, store as totals in history only
@@ -1197,6 +1242,7 @@ function importHistoryWorkbook(wb) {
 
   if (imported === 0) { toast('ไม่พบชีตปีที่รู้จัก — ชื่อชีตต้องมีเลขปี เช่น "ข้อมูลการขาย 2567"', 'err'); return; }
   toast('✓ นำเข้าปีเก่าสำเร็จ ' + imported + ' ปี · กด "บันทึก" เพื่อยืนยัน', 'ok');
+  showMatchReport(histReport);
   buildYearSelect();
   renderMonth();
 }
@@ -1236,6 +1282,7 @@ function importWorkbook(wb) {
   const hdr = rows[0].map(h => String(h||'').trim());
   const monCol = hdr.findIndex(h => h === 'เดือน');
   const custCol = hdr.findIndex(h => h === 'ลูกค้า');
+  const codeCol = hdr.findIndex(h => h === 'รหัสลูกค้า');
   const valCol = hdr.findIndex(h => h.includes('มูลค่า'));
   const prodCols = {}; // prodKey → colIdx
   hdr.forEach((h, i) => {
@@ -1267,18 +1314,24 @@ function importWorkbook(wb) {
   });
 
   // 3) นำเข้าข้อมูลรายแถว (เฉพาะเดือนในไฟล์)
+  //    ชื่อในไฟล์ถูกจับคู่กับชื่อเต็มก่อน (รหัส → ชื่อเต็ม → ชื่อย่อ → ชื่อที่คล้าย) ดู customer-match.js
+  const matcher = custMatcher(raw.customers.map(c => c.name));
+  const report = newMatchReport();
   let added = 0, updated = 0, skipped = 0;
   rows.slice(1).forEach(row => {
     const mon = String(row[monCol]||'').trim();
-    const custName = String(row[custCol]||'').trim();
+    const fileName = String(row[custCol]||'').trim();
     const m = TH_IDX[mon];
-    if (!custName || m === undefined || !monthsInFile.has(m)) return;
+    if (!fileName || m === undefined || !monthsInFile.has(m)) return;
 
     // คำนวณยอดรวมก่อน — ถ้า 0 ทั้งหมดไม่ต้องเพิ่ม
     const prodKgTotal = Object.values(prodCols).reduce((s, col) => s + n(row[col]), 0);
     const rowVal = valCol >= 0 ? r2(n(row[valCol])) : 0;
     if (prodKgTotal === 0 && rowVal === 0) { skipped++; return; }
 
+    const hit = matcher.resolve(fileName, codeCol >= 0 ? row[codeCol] : null);
+    noteMatch(report, fileName, hit);
+    const custName = hit.name;
     let cust = raw.customers.find(c => c.name === custName);
     if (!cust) {
       cust = { name: custName, monthlyProd: padProd12([]) };
@@ -1286,10 +1339,12 @@ function importWorkbook(wb) {
       added++;
     } else { updated++; }
 
+    // บวกสะสม: ถ้าในไฟล์มีหลายแถวของลูกค้าเดียวกันในเดือนเดียวกัน (เช่น ชื่อย่อ + ชื่อเต็ม) ต้องรวมกัน ไม่ใช่ทับกัน
     const mp = cust.monthlyProd[m];
-    Object.entries(prodCols).forEach(([key, col]) => { mp[key] = r2(n(row[col])); });
-    if (valCol >= 0) mp.value = rowVal;
+    Object.entries(prodCols).forEach(([key, col]) => { mp[key] = r2(n(mp[key]) + n(row[col])); });
+    if (valCol >= 0) mp.value = r2(n(mp.value) + rowVal);
   });
+  showMatchReport(report);
 
   // 4) ไปยังเดือนล่าสุดที่นำเข้า
   const sortedMonths = [...monthsInFile].sort((a, b) => a - b);

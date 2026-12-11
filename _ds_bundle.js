@@ -573,7 +573,7 @@ function ParetoChart({
     fill: "var(--chart-axis)",
     fontFamily: "var(--font-sans)",
     transform: n > 8 ? `rotate(-30 ${bx(i)} ${height - 22})` : undefined
-  }, d.label))), hover !== null && /*#__PURE__*/React.createElement("div", {
+  }, d.short || d.label))), hover !== null && /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
       gap: 16,
@@ -2486,10 +2486,7 @@ try { (() => {
     const _gc = D.CUSTOMERS.length > 0 ? D.CUSTOMERS.slice().sort((a, b) => b.mom - a.mom)[0] : null;
     // ---- ตัวช่วยสร้าง insight จากค่าจริง (กันข้อมูลไม่พอ + เลิก hardcode) ----
     // ตัดคำนำหน้า/ลงท้ายนิติบุคคล ให้เหลือชื่อจริงที่สื่อความหมาย (กัน split() เหลือแต่ "บริษัท")
-    const _short = nm => !nm ? '—' : (nm
-      .replace(/^(บริษัท|ห้างหุ้นส่วนจำกัด|หจก\.|บจก\.)\s*/, '')
-      .replace(/\s*จำกัด\s*\(มหาชน\)\s*$/, '')
-      .replace(/\s*จำกัด\s*$/, '').trim() || nm);
+    const _short = nm => nm || '—';  // dashboard always shows the customer's full name
     // เงื่อนไขกันข้อมูลไม่พอ (รู้จักตัวกรองเดือน):
     //  • _single = ผู้ใช้เลือกกรอง "เดือนเดียว"  •  _mi = ดัชนีเดือนที่เลือก (0-based)
     //  • _canMoM  = เทียบเดือนต่อเดือนได้ไหม → มุมมองหลายเดือนต้องมี ≥2 เดือน,
@@ -4022,7 +4019,7 @@ try { (() => {
     const allReal = [...D.allCustomers].sort((a, b) => b.kg - a.kg);
     const dataset = scope === 'top10' ? all.slice(0, 10) : scope === 'top20' ? allReal.slice(0, 20) : allReal;
     const paretoData = dataset.map(c => ({
-      label: (c.name || '').length > 14 ? c.name.slice(0, 12) + '…' : c.name,
+      label: c.name || '', short: (c.name || '').length > 14 ? c.name.slice(0, 12) + '…' : c.name,
       value: c.kg / 1000
     }));
     const total = D.custTotalKg;
@@ -5172,7 +5169,7 @@ try { (() => {
         label: 'ลูกค้าทั้งหมด'
       }, ...D.CUSTOMERS.slice(0, 6).map(c => ({
         value: c.id,
-        label: c.name.length > 16 ? c.name.slice(0, 16) + '…' : c.name
+        label: c.name
       }))]
     }), /*#__PURE__*/React.createElement(Select, {
       width: 150,
@@ -5783,7 +5780,7 @@ try { (() => {
         label: 'ลูกค้าทั้งหมด'
       }, ...D.CUSTOMERS.slice(0, 6).map(c => ({
         value: c.id,
-        label: c.name.length > 16 ? c.name.slice(0, 16) + '…' : c.name
+        label: c.name
       }))]
     }), /*#__PURE__*/React.createElement(Select, {
       width: 150,
@@ -6074,10 +6071,7 @@ try { (() => {
     const _gc = D.CUSTOMERS.length > 0 ? D.CUSTOMERS.slice().sort((a, b) => b.mom - a.mom)[0] : null;
     // ---- ตัวช่วยสร้าง insight จากค่าจริง (กันข้อมูลไม่พอ + เลิก hardcode) ----
     // ตัดคำนำหน้า/ลงท้ายนิติบุคคล ให้เหลือชื่อจริงที่สื่อความหมาย (กัน split() เหลือแต่ "บริษัท")
-    const _short = nm => !nm ? '—' : (nm
-      .replace(/^(บริษัท|ห้างหุ้นส่วนจำกัด|หจก\.|บจก\.)\s*/, '')
-      .replace(/\s*จำกัด\s*\(มหาชน\)\s*$/, '')
-      .replace(/\s*จำกัด\s*$/, '').trim() || nm);
+    const _short = nm => nm || '—';  // dashboard always shows the customer's full name
     // เงื่อนไขกันข้อมูลไม่พอ (รู้จักตัวกรองเดือน):
     //  • _single = ผู้ใช้เลือกกรอง "เดือนเดียว"  •  _mi = ดัชนีเดือนที่เลือก (0-based)
     //  • _canMoM  = เทียบเดือนต่อเดือนได้ไหม → มุมมองหลายเดือนต้องมี ≥2 เดือน,
@@ -7633,7 +7627,7 @@ try { (() => {
     const allReal = [...D.allCustomers].sort((a, b) => b.kg - a.kg);
     const dataset = scope === 'top10' ? all.slice(0, 10) : scope === 'top20' ? allReal.slice(0, 20) : allReal;
     const paretoData = dataset.map(c => ({
-      label: (c.name || '').length > 14 ? c.name.slice(0, 12) + '…' : c.name,
+      label: c.name || '', short: (c.name || '').length > 14 ? c.name.slice(0, 12) + '…' : c.name,
       value: c.kg / 1000
     }));
     const total = D.custTotalKg;

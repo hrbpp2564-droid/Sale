@@ -160,6 +160,7 @@
 <script src="../ui_kits/dashboard/supabase-config.js?v=20260814c"></script>
 <script src="../ui_kits/dashboard/session.js?v=20260814d"></script>
 <script src="../ui_kits/dashboard/db.js?v=20260814d"></script>
+<script src="../ui_kits/dashboard/customer-match.js?v=20261211b"></script>
 <script>
 const TYPE_COLORS = {
   'ลูกค้าอุตสาหกรรม': 'b1',
@@ -256,7 +257,7 @@ function boot(p) {
   if (stored && stored.length > 0) {
     db = stored.map(c => typeof c === 'string'
       ? { name: c, type: '', note: '', id: null }
-      : { name: c.name||'', type: c.type||'', note: c.note||'', id: c.id || null });
+      : { name: c.name||'', type: c.type||'', note: c.note||'', id: c.id || null, aliases: window.BWP_CUSTMATCH.aliasesOf(c) });
     // merge any customers in dashboard but not in db
     const names = db.map(c => c.name);
     (p.allCustomers||[]).forEach(c => { if (!names.includes(c.name)) db.push({ name: c.name, type: '', note: '', id: null }); });
@@ -287,7 +288,7 @@ function renderStats() {
 function getFiltered() {
   return db.filter((c, i) => {
     const q = searchQ.toLowerCase();
-    const matchQ = !q || c.name.toLowerCase().includes(q);
+    const matchQ = !q || c.name.toLowerCase().includes(q) || (c.aliases||[]).some(a => a.toLowerCase().includes(q));
     const matchT = !filterTypeQ || c.type === filterTypeQ;
     return matchQ && matchT;
   });
@@ -307,7 +308,7 @@ function renderTable() {
       tr.innerHTML = `
         <td class="ic">${realIdx+1}</td>
         <td><input id="editId" type="number" min="1" style="width:60px" value="${c.id||''}" placeholder="—" /></td>
-        <td><input class="edit-inp" id="editName" value="${esc(c.name)}" /></td>
+        <td><input class="edit-inp" id="editName" value="${esc(c.name)}" /><input class="edit-inp" id="editAliases" style="margin-top:6px;font-size:12px" value="${esc((c.aliases||[]).join(', '))}" placeholder="ชื่อย่อ / ชื่ออื่นที่ใช้ในไฟล์ Excel (คั่นด้วย ,)" /></td>
         <td>
           <select id="editType" style="width:100%">
             <option value="">เลือกประเภท</option>
@@ -323,7 +324,7 @@ function renderTable() {
       tr.innerHTML = `
         <td class="ic">${realIdx+1}</td>
         <td style="font-family:var(--font-numeric);font-size:12px;color:var(--text-tertiary);text-align:center">${c.id || '<span class="ic">—</span>'}</td>
-        <td style="font-weight:500">${esc(c.name)}</td>
+        <td><div style="font-weight:500">${esc(c.name)}</div>${(c.aliases||[]).length ? `<div style="font-size:11.5px;color:var(--text-tertiary);margin-top:2px">ชื่อย่อ: ${(c.aliases||[]).map(esc).join(', ')}</div>` : ''}</td>
         <td>${col ? `<span class="badge ${col}">${esc(c.type)}</span>` : '<span class="ic">—</span>'}</td>
         <td class="ic">${esc(c.note||'') || '—'}</td>
         <td style="display:flex;gap:6px;padding:6px">
@@ -343,6 +344,7 @@ function saveEdit(idx) {
   db[idx].name = name;
   db[idx].type = $('editType').value;
   db[idx].note = ($('editNote').value||'').trim();
+  db[idx].aliases = ($('editAliases').value||'').split(',').map(s => s.trim()).filter(s => s && s !== name);
   const idVal = parseInt($('editId').value);
   db[idx].id = isNaN(idVal) ? null : idVal;
   editingIdx = null;
@@ -378,7 +380,7 @@ $('saveBtn').addEventListener('click', () => {
   $('saveBtn').disabled = true; setStatus('กำลังบันทึก…','var(--warning)');
   // attach customersDB to existing payload _raw
   if (!payload._raw) payload._raw = {};
-  payload._raw.customersDB = db.map(c => ({ name: c.name, type: c.type||'', note: c.note||'', id: c.id||null }));
+  payload._raw.customersDB = db.map(c => ({ name: c.name, type: c.type||'', note: c.note||'', id: c.id||null, aliases: (c.aliases||[]).filter(a => a && a !== c.name) }));
   window.BWP_DB.saveDashboardS(TOKEN(), payload).then(() => {
     setStatus('บันทึกแล้ว · ' + db.length + ' ราย · ' + new Date().toLocaleTimeString('th-TH'), 'var(--positive)');
     toast('✓ บันทึกฐานข้อมูลลูกค้าสำเร็จ', 'ok');
@@ -390,7 +392,7 @@ $('saveBtn').addEventListener('click', () => {
 
 // ---------- export CSV ----------
 $('exportBtn').addEventListener('click', () => {
-  const rows = [['รหัสลูกค้า','ชื่อลูกค้า','ประเภท','หมายเหตุ']].concat(db.map(c => [c.id||'', c.name, c.type||'', c.note||'']));
+  const rows = [['รหัสลูกค้า','ชื่อลูกค้า','ประเภท','หมายเหตุ','ชื่อย่อ']].concat(db.map(c => [c.id||'', c.name, c.type||'', c.note||'', (c.aliases||[]).join('; ')]));
   const csv = rows.map(r => r.map(cell => '"' + String(cell).replace(/"/g,'""') + '"').join(',')).join('\n');
   const blob = new Blob(['﻿'+csv], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
@@ -413,11 +415,12 @@ $('csvFile').addEventListener('change', e => {
       lines.slice(start).forEach(line => {
         const parts = line.split(',').map(p => p.trim().replace(/^"|"$/g,'').replace(/""/g,'"'));
         let id = null, name, type, note;
-        if (hasId) { id = parseInt(parts[0])||null; name = parts[1]; type = parts[2]||''; note = parts[3]||''; }
+        let aliases = [];
+        if (hasId) { id = parseInt(parts[0])||null; name = parts[1]; type = parts[2]||''; note = parts[3]||''; aliases = (parts[4]||'').split(';').map(s => s.trim()).filter(Boolean); }
         else { name = parts[0]; type = parts[1]||''; note = parts[2]||''; }
         if (!name) return;
         if (!db.some(c => c.name === name)) {
-          db.push({ name, type, note, id }); added++;
+          db.push({ name, type, note, id, aliases }); added++;
         }
       });
       renderStats(); renderTable();
