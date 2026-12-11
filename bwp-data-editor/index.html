@@ -265,6 +265,7 @@ const DEFAULT_CUSTOMERS_DB = [
 ];
 let CUSTOMERS_DB = [...DEFAULT_CUSTOMERS_DB];
 let CUSTOMERS_ID_MAP = {}; // name → id
+let CUSTOMERS_ALIASES = {}; // ชื่อเต็ม → [ชื่อย่อ]
 
 const PRODUCTS_STD = [
   { key: 'p0', name: 'ม้วนใส' },
@@ -471,8 +472,11 @@ function boot(payload) {
   if (payload._raw && payload._raw.customersDB && payload._raw.customersDB.length > 0) {
     const fromDB = payload._raw.customersDB.map(c => typeof c === 'string' ? { name: c } : c).filter(c => c.name);
     fromDB.forEach(c => { if (c.id) CUSTOMERS_ID_MAP[c.name] = c.id; });
-    const names = fromDB.map(c => c.name);
-    CUSTOMERS_DB = [...new Set([...names, ...DEFAULT_CUSTOMERS_DB])];
+    // ชื่อย่อ (และแถวที่เป็นชื่อย่อของลูกค้ารายอื่น) ไม่แสดงเป็นลูกค้าแยกในรายการ/เทมเพลต
+    const aliasSet = new Set();
+    CUSTOMERS_ALIASES = {};
+    fromDB.forEach(c => { const a = window.BWP_CUSTMATCH.aliasesOf(c); if (a.length) CUSTOMERS_ALIASES[c.name] = a; a.forEach(x => aliasSet.add(x)); });
+    CUSTOMERS_DB = [...new Set(fromDB.map(c => c.name).filter(nm => !aliasSet.has(nm)))];  // ชื่อเริ่มต้นใช้เฉพาะตอนยังไม่มีฐานข้อมูล
   }
   raw = deriveRaw(payload);
   curYear = CUR_YEAR;
@@ -1003,6 +1007,20 @@ $('saveBtn').addEventListener('click', () => {
 });
 
 // ---------- Excel: download template ----------
+// ลูกค้าที่ใส่ในเทมเพลต: มีรหัส หรือมียอดขายปีนี้ (ใช้ชื่อเต็มเสมอ)
+function templateCustomers() {
+  const active = new Set(((raw && raw.customers) || []).map(c => c.name));
+  return CUSTOMERS_DB.filter(c => CUSTOMERS_ID_MAP[c] || active.has(c));
+}
+// ชีตรายชื่อลูกค้า: ชื่อเต็ม + ชื่อย่อที่ระบบรู้จัก (ตอนนำเข้า ชื่อย่อจะถูกเปลี่ยนเป็นชื่อเต็มให้อัตโนมัติ)
+function appendCustomerSheet(wb) {
+  const rows = [['รหัสลูกค้า','ชื่อลูกค้า (ชื่อเต็ม)','ชื่อย่อ / ชื่ออื่นที่ระบบรู้จัก']]
+    .concat(CUSTOMERS_DB.map(c => [CUSTOMERS_ID_MAP[c] || '', c, (CUSTOMERS_ALIASES[c] || []).join(', ')]));
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:12},{wch:40},{wch:40}];
+  ws['!autofilter'] = { ref: 'A1:C1' };
+  XLSX.utils.book_append_sheet(wb, ws, 'รายชื่อลูกค้า');
+}
 function buildSalesSheet(wb, sheetName, custList, months) {
   const TH12 = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
   const mNames = months ? months.map(i => TH12[i]) : TH12;
@@ -1066,10 +1084,7 @@ $('exportBtn').addEventListener('click', () => {
   wsT['!cols'] = [{wch:8},{wch:18},{wch:18}];
   XLSX.utils.book_append_sheet(wb, wsT, 'เป้าหมาย');
 
-  // Sheet รายชื่อลูกค้า
-  const wsC = XLSX.utils.aoa_to_sheet([['รหัสลูกค้า','ชื่อลูกค้า']].concat(CUSTOMERS_DB.map(c => [CUSTOMERS_ID_MAP[c] || '', c])));
-  wsC['!cols'] = [{wch:12},{wch:36}];
-  XLSX.utils.book_append_sheet(wb, wsC, 'รายชื่อลูกค้า');
+  appendCustomerSheet(wb);
 
   XLSX.writeFile(wb, 'BWP_data_' + new Date().toISOString().slice(0,10) + '.xlsx');
   toast('✓ ดาวน์โหลดข้อมูลปัจจุบันแล้ว (' + sheets + ' ปี) · แก้ใน Excel แล้วอัปโหลดกลับได้เลย', 'ok');
@@ -1078,15 +1093,8 @@ $('exportBtn').addEventListener('click', () => {
 $('tmplBtn').addEventListener('click', () => {
   if (typeof XLSX === 'undefined') { toast('ไลบรารี XLSX ยังโหลดไม่เสร็จ ลองใหม่','err'); return; }
   const wb = XLSX.utils.book_new();
-  const custList = CUSTOMERS_DB.filter(c => CUSTOMERS_ID_MAP[c]);
-  buildSalesSheet(wb, 'ข้อมูลการขาย 2569', custList, null);
-
-  // Sheet รายชื่อลูกค้า
-  const ws2hdr = [['รหัสลูกค้า','ชื่อลูกค้า']];
-  const ws2rows = CUSTOMERS_DB.map(c => [CUSTOMERS_ID_MAP[c] || '', c]);
-  const ws2 = XLSX.utils.aoa_to_sheet([...ws2hdr, ...ws2rows]);
-  ws2['!cols'] = [{wch:12},{wch:36}];
-  XLSX.utils.book_append_sheet(wb, ws2, 'รายชื่อลูกค้า');
+  buildSalesSheet(wb, 'ข้อมูลการขาย ' + CUR_YEAR, templateCustomers(), null);
+  appendCustomerSheet(wb);
 
   XLSX.writeFile(wb, 'BWP_template_2569_' + new Date().toISOString().slice(0,10) + '.xlsx');
   toast('✓ ดาวน์โหลดเทมเพลต Excel แล้ว', 'ok');
@@ -1096,17 +1104,13 @@ $('tmplBtn').addEventListener('click', () => {
 $('tmplHistBtn').addEventListener('click', () => {
   if (typeof XLSX === 'undefined') { toast('ไลบรารี XLSX ยังโหลดไม่เสร็จ ลองใหม่','err'); return; }
   const wb = XLSX.utils.book_new();
-  const custList = CUSTOMERS_DB.filter(c => CUSTOMERS_ID_MAP[c]);
+  const custList = templateCustomers();
 
   HIST_YEARS.forEach(yr => {
     buildSalesSheet(wb, 'ข้อมูลการขาย ' + yr, custList, null);
   });
 
-  const ws2hdr = [['รหัสลูกค้า','ชื่อลูกค้า']];
-  const ws2rows = CUSTOMERS_DB.map(c => [CUSTOMERS_ID_MAP[c] || '', c]);
-  const wsC = XLSX.utils.aoa_to_sheet([...ws2hdr, ...ws2rows]);
-  wsC['!cols'] = [{wch:12},{wch:36}];
-  XLSX.utils.book_append_sheet(wb, wsC, 'รายชื่อลูกค้า');
+  appendCustomerSheet(wb);
 
   XLSX.writeFile(wb, 'BWP_history_template_' + new Date().toISOString().slice(0,10) + '.xlsx');
   toast('✓ ดาวน์โหลดเทมเพลตปีเก่าแล้ว (2564–2568)', 'ok');
